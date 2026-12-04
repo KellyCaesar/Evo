@@ -538,6 +538,44 @@
       // 有提示消息（如"已保存"）时照旧从顶部看起，免得看不到提示
       if (saved && saved[0] === spot(location.href) && !document.querySelector(".flash")) scroller.scrollTop = saved[1];
     } catch (e) {}
+
+    {% if request.endpoint != 'recordings.watch' %}
+    // 看整局、高光和剪辑期间保留列表中的位置，回到列表或离开录像后清掉。
+    var recordingList = document.querySelector(".rec-grid");
+    var recordingPositionKey = "evo-recording-list-position";
+    function recordingTop(card) {
+      // 页面切换时内容会往上滑 10 像素，记下动画结束后的卡片位置。
+      var transform = getComputedStyle(card.closest(".page")).transform;
+      var shift = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+      return card.getBoundingClientRect().top - shift;
+    }
+    if (recordingList) recordingList.addEventListener("click", function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var link = e.target.closest(".rec-thumb, .rec-title a");
+      if (!link) return;
+      var card = link.closest("[data-recording-group]");
+      try {
+        sessionStorage.setItem(recordingPositionKey, JSON.stringify({
+          group: card.dataset.recordingGroup,
+          top: recordingTop(card)
+        }));
+      } catch (e) {}
+    });
+    window.addEventListener("pageshow", function () {
+      var position;
+      try {
+        var raw = sessionStorage.getItem(recordingPositionKey);
+        sessionStorage.removeItem(recordingPositionKey);
+        if (recordingList && raw) position = JSON.parse(raw);
+      } catch (e) { return; }
+      if (!position || typeof position.group !== "string" || !Number.isFinite(position.top) || document.querySelector(".flash")) return;
+      var card = recordingList.querySelector('[data-recording-group="' + CSS.escape(position.group) + '"]');
+      if (!card) return;
+      requestAnimationFrame(function () {
+        scroller.scrollTop += recordingTop(card) - position.top;
+      });
+    });
+    {% endif %}
   })();
 
   // 要等一会儿的按钮（检查更新、立即更新、安装并重新启动）：点下去先变灰、写"正在…"，免得以为没反应或点两次
