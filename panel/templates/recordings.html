@@ -41,7 +41,7 @@
   <ul class="rec-grid" role="list">
     {% for r in items %}
     <li>
-      <article class="rec-card" aria-labelledby="rt-{{ loop.index }}">
+      <article class="rec-card" aria-labelledby="rt-{{ loop.index }}" data-recording-group="{{ r.group }}">
         <label class="rec-select">
           <input type="checkbox" class="rec-check" name="g" value="{{ r.group }}" form="rec-bulk-form"
                  data-size="{{ r.group_size }}" data-clips="{{ r.clips | length - r.edit_count }}" data-edits="{{ r.edit_count }}"
